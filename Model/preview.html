@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bảo Tàng 3D Hiện Vật Lịch Sử Việt Nam (.glb Preview)</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --panel: #171a21;
+      --border: #2a2f3a;
+      --gold: #d4a853;
+      --text: #eaecef;
+      --muted: #98a2b3;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      padding: 16px 24px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    header h1 {
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--gold);
+      letter-spacing: 0.3px;
+    }
+    header p {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    button, .pill {
+      background: #232834;
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    button:hover { border-color: var(--gold); color: var(--gold); }
+    button.active { background: rgba(212,168,83,0.16); border-color: var(--gold); color: var(--gold); }
+
+    #cors-banner {
+      display: none;
+      background: #3b2314;
+      border-bottom: 1px solid #8a4b20;
+      color: #ffd9b3;
+      padding: 10px 24px;
+      font-size: 13px;
+    }
+    #cors-banner code {
+      background: rgba(0,0,0,0.35);
+      padding: 2px 6px;
+      border-radius: 4px;
+      color: #fff;
+    }
+
+    main {
+      flex: 1;
+      padding: 20px 24px;
+    }
+
+    /* Grid gallery mode */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+      gap: 18px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: border-color 0.2s;
+    }
+    .card:hover { border-color: #464e61; }
+    .viewport-wrap {
+      position: relative;
+      width: 100%;
+      height: 300px;
+      background: radial-gradient(circle at 50% 38%, #262c38 0%, #12151c 100%);
+      cursor: grab;
+    }
+    .viewport-wrap:active { cursor: grabbing; }
+    .viewport-wrap canvas { display: block; width: 100%; height: 100%; }
+    .loading-tag {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      color: var(--muted);
+      pointer-events: none;
+    }
+    .card-body {
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+    }
+    .card-title { font-size: 15px; font-weight: 600; color: var(--text); }
+    .dynasty {
+      font-size: 11px;
+      color: var(--gold);
+      background: rgba(212,168,83,0.12);
+      padding: 2px 7px;
+      border-radius: 99px;
+      white-space: nowrap;
+    }
+    .card-desc { font-size: 12px; color: var(--muted); line-height: 1.45; }
+    .meta {
+      margin-top: 4px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: #8590a6;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    /* Fullscreen focus modal */
+    #modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(10, 12, 16, 0.94);
+      flex-direction: column;
+    }
+    #modal.open { display: flex; }
+    #modal-header {
+      padding: 12px 20px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    #modal-stage {
+      flex: 1;
+      position: relative;
+      background: radial-gradient(circle at 50% 42%, #2a3140 0%, #0e1015 100%);
+    }
+    #modal-stage canvas { width: 100%; height: 100%; display: block; }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="cors-banner">
+    Trình duyệt chặn tải file <code>.glb</code> khi mở trực tiếp qua <code>file://</code>.
+    Hãy chạy lệnh <code>python3 -m http.server 8080</code> trong thư mục <code>output/</code> rồi mở <code>http://localhost:8080/preview.html</code>.
+  </div>
+
+  <header>
+    <div>
+      <h1>Bộ Sưu Tập 7 Hiện Vật 3D Lịch Sử Việt Nam (GLB 2.0)</h1>
+      <p>Chuẩn WebGL PBR · Cạnh lớn nhất = 1.0 m · Đáy chạm sàn Y = 0 · Mặt chính hướng +Z · Kéo chuột để xoay 360°, cuộn để thu phóng</p>
+    </div>
+    <div class="toolbar">
+      <button id="btn-rotate" class="active">Tự xoay 360°</button>
+      <button id="btn-grid" class="active">Lưới sàn</button>
+      <button id="btn-wire">Khung dây</button>
+      <button id="btn-reset">Đặt lại góc nhìn</button>
+    </div>
+  </header>
+
+  <main>
+    <div id="gallery" class="grid"></div>
+  </main>
+
+  <div id="modal">
+    <div id="modal-header">
+      <div>
+        <strong id="modal-title" style="color:var(--gold);font-size:16px;"></strong>
+        <span id="modal-stats" style="color:var(--muted);font-size:12px;margin-left:12px;font-family:monospace;"></span>
+      </div>
+      <div class="toolbar">
+        <button id="modal-front">Mặt trước (+Z)</button>
+        <button id="modal-side">Mặt ngang (+X)</button>
+        <button id="modal-back">Mặt sau (-Z)</button>
+        <button id="modal-close">Đóng (Esc)</button>
+      </div>
+    </div>
+    <div id="modal-stage"></div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+    if (location.protocol === 'file:') {
+      document.getElementById('cors-banner').style.display = 'block';
+    }
+
+    const ARTIFACTS = [
+      {
+        file: 'sung-than-co.glb',
+        title: 'Súng Thần Cơ',
+        dynasty: 'Nhà Hồ (1400–1407)',
+        desc: 'Nòng đồng cổ có các vòng gờ đúc nổi đặc trưng đặt trên giá đỡ gỗ bảo tàng, tái hiện chuẩn hiện vật gốc.',
+      },
+      {
+        file: 'tien-giay-nha-ho.glb',
+        title: 'Tiền Giấy Thông Bảo Hội Sao',
+        dynasty: 'Nhà Hồ (1396–1407)',
+        desc: 'Phục chế trên giấy dó cổ ngà vàng, uốn cong nhẹ tự nhiên có mặt sau, đặt trên giá trưng bày bảo tàng.',
+      },
+      {
+        file: 'tuong-ho-quy-ly.glb',
+        title: 'Tượng Hồ Quý Ly',
+        dynasty: 'Nhà Hồ',
+        desc: 'Tượng đồng cổ dáng ngồi bên kỷ án cầm sách, đế đồng liền thân, dựng 3D toàn khối 360°.',
+      },
+      {
+        file: 'tuong-le-thanh-tong.glb',
+        title: 'Tượng Vua Lê Thánh Tông',
+        dynasty: 'Nhà Lê Sơ (1442–1497)',
+        desc: 'Tượng đồng cổ dáng đứng đội mũ bình thiên, vuốt râu, mặc long bào trên đế đồng liền thân.',
+      },
+      {
+        file: 'tuong-minh-mang.glb',
+        title: 'Tượng Vua Minh Mạng',
+        dynasty: 'Nhà Nguyễn (1791–1841)',
+        desc: 'Tượng đồng cổ toàn thân ngồi ngai rồng, đội mũ xung thiên, mặc long bào trên đế đồng liền thân.',
+      },
+      {
+        file: 'luat-hong-duc.glb',
+        title: 'Luật Hồng Đức (Quốc Triều Hình Luật)',
+        dynasty: 'Nhà Lê Sơ (1483)',
+        desc: 'Mộc bản khắc nổi 3D chuẩn chữ Hán phồn thể 「國朝刑律」 cùng hoa văn rồng mây thời Lê sơ.',
+      },
+      {
+        file: 'bia-tien-si.glb',
+        title: 'Bia Tiến Sĩ (Khoa 1442)',
+        dynasty: 'Nhà Lê Sơ · Văn Miếu',
+        desc: 'Bia đá rùa đội Văn Miếu Quốc Tử Giám tối ưu texture PBR chuẩn web và căn chỉnh hướng mặt +Z.',
+      },
+    ];
+
+    const state = {
+      autoRotate: true,
+      showGrid: true,
+      wireframe: false,
+    };
+
+    const viewers = [];
+    const loader = new GLTFLoader();
+
+    function createStudioViewer(container, artifact, isModal = false) {
+      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.12;
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      container.appendChild(renderer.domElement);
+
+      const scene = new THREE.Scene();
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+      scene.environmentIntensity = 0.85;
+
+      const camera = new THREE.PerspectiveCamera(36, 1, 0.05, 50);
+      const controls = new OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.06;
+      controls.autoRotate = state.autoRotate && !isModal;
+      controls.autoRotateSpeed = 1.1;
+
+      // Studio 3-point museum lighting
+      const key = new THREE.DirectionalLight(0xfff3de, 2.0);
+      key.position.set(2.2, 3.2, 2.8);
+      key.castShadow = true;
+      scene.add(key);
+
+      const fill = new THREE.DirectionalLight(0xcfe0ff, 0.85);
+      fill.position.set(-2.5, 1.8, 1.6);
+      scene.add(fill);
+
+      const rim = new THREE.DirectionalLight(0xffdfa8, 1.1);
+      rim.position.set(0.0, 2.0, -3.0);
+      scene.add(rim);
+
+      const grid = new THREE.GridHelper(2.0, 12, 0x4b5563, 0x262b36);
+      grid.visible = state.showGrid;
+      scene.add(grid);
+
+      let modelRoot = null;
+      let modelCenter = new THREE.Vector3(0, 0.45, 0);
+
+      function resetCamera(azimuthDeg = 22, elevDeg = 14) {
+        const az = THREE.MathUtils.degToRad(azimuthDeg);
+        const el = THREE.MathUtils.degToRad(elevDeg);
+        const dist = isModal ? 1.75 : 1.85;
+        camera.position.set(
+          modelCenter.x + dist * Math.cos(el) * Math.sin(az),
+          modelCenter.y + dist * Math.sin(el),
+          modelCenter.z + dist * Math.cos(el) * Math.cos(az)
+        );
+        controls.target.copy(modelCenter);
+        controls.update();
+      }
+
+      function resize() {
+        const w = container.clientWidth || 340;
+        const h = container.clientHeight || 300;
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h, false);
+      }
+
+      const vObj = {
+        renderer, scene, camera, controls, grid,
+        resetCamera, resize,
+        setWireframe(flag) {
+          if (!modelRoot) return;
+          modelRoot.traverse(o => {
+            if (o.isMesh && o.material) {
+              const mats = Array.isArray(o.material) ? o.material : [o.material];
+              mats.forEach(m => { m.wireframe = flag; });
+            }
+          });
+        },
+        dispose() {
+          controls.dispose();
+          pmrem.dispose();
+          renderer.dispose();
+          if (renderer.domElement.parentNode) renderer.domElement.parentNode.removeChild(renderer.domElement);
+        }
+      };
+
+      resize();
+
+      return {
+        viewer: vObj,
+        load(onLoaded, onError) {
+          fetch(artifact.file)
+            .then(res => {
+              if (!res.ok) throw new Error(`HTTP ${res.status}`);
+              return res.arrayBuffer();
+            })
+            .then(buf => {
+              const bytes = buf.byteLength;
+              loader.parse(
+                buf,
+                '',
+                gltf => {
+                  modelRoot = gltf.scene;
+                  let tris = 0;
+                  modelRoot.traverse(o => {
+                    if (o.isMesh) {
+                      o.castShadow = true;
+                      o.receiveShadow = true;
+                      const geo = o.geometry;
+                      if (geo.index) tris += geo.index.count / 3;
+                      else if (geo.attributes.position) tris += geo.attributes.position.count / 3;
+                    }
+                  });
+                  scene.add(modelRoot);
+                  const box = new THREE.Box3().setFromObject(modelRoot);
+                  const size = box.getSize(new THREE.Vector3());
+                  box.getCenter(modelCenter);
+                  vObj.setWireframe(state.wireframe);
+                  resetCamera(isModal ? 18 : 24, 13);
+                  onLoaded && onLoaded({ tris: Math.round(tris), size, box, bytes });
+                },
+                err => onError && onError(err)
+              );
+            })
+            .catch(err => onError && onError(err));
+        }
+      };
+    }
+
+    // Build gallery cards
+    const gallery = document.getElementById('gallery');
+    for (const art of ARTIFACTS) {
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.innerHTML = `
+        <div class="viewport-wrap">
+          <div class="loading-tag">Đang tải ${art.file}...</div>
+        </div>
+        <div class="card-body">
+          <div class="card-top">
+            <span class="card-title">${art.title}</span>
+            <span class="dynasty">${art.dynasty}</span>
+          </div>
+          <div class="card-desc">${art.desc}</div>
+          <div class="meta">
+            <span class="stats">Đang đo...</span>
+            <button class="btn-inspect">Phóng to 360°</button>
+          </div>
+        </div>
+      `;
+      gallery.appendChild(card);
+
+      const vp = card.querySelector('.viewport-wrap');
+      const loadTag = card.querySelector('.loading-tag');
+      const statsEl = card.querySelector('.stats');
+      const btnInspect = card.querySelector('.btn-inspect');
+
+      const { viewer, load } = createStudioViewer(vp, art, false);
+      viewers.push(viewer);
+
+      load(
+        ({ tris, size, bytes }) => {
+          loadTag.style.display = 'none';
+          const mb = bytes ? `${(bytes / 1048576).toFixed(2)} MB` : '';
+          statsEl.textContent = `${art.file} · ${(tris/1000).toFixed(1)}k tris · ${size.x.toFixed(2)}×${size.y.toFixed(2)}×${size.z.toFixed(2)}m${mb ? ' · ' + mb : ''}`;
+        },
+        err => {
+          loadTag.textContent = `Lỗi tải ${art.file}`;
+          loadTag.style.color = '#f87171';
+          console.error(art.file, err);
+        }
+      );
+
+      btnInspect.addEventListener('click', () => openModal(art, statsEl.textContent));
+    }
+
+    // Fullscreen modal
+    const modal = document.getElementById('modal');
+    const modalStage = document.getElementById('modal-stage');
+    const modalTitle = document.getElementById('modal-title');
+    const modalStats = document.getElementById('modal-stats');
+    let modalViewer = null;
+
+    function openModal(art, statsText) {
+      if (modalViewer) { modalViewer.dispose(); modalViewer = null; }
+      modalTitle.textContent = `${art.title} — ${art.dynasty}`;
+      modalStats.textContent = statsText;
+      modal.classList.add('open');
+      const { viewer, load } = createStudioViewer(modalStage, art, true);
+      modalViewer = viewer;
+      load();
+    }
+    function closeModal() {
+      modal.classList.remove('open');
+      if (modalViewer) { modalViewer.dispose(); modalViewer = null; }
+    }
+
+    document.getElementById('modal-close').onclick = closeModal;
+    document.getElementById('modal-front').onclick = () => modalViewer && modalViewer.resetCamera(0, 6);
+    document.getElementById('modal-side').onclick = () => modalViewer && modalViewer.resetCamera(90, 6);
+    document.getElementById('modal-back').onclick = () => modalViewer && modalViewer.resetCamera(180, 6);
+    window.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+    // Toolbar toggles
+    const btnRotate = document.getElementById('btn-rotate');
+    const btnGrid = document.getElementById('btn-grid');
+    const btnWire = document.getElementById('btn-wire');
+    const btnReset = document.getElementById('btn-reset');
+
+    btnRotate.onclick = () => {
+      state.autoRotate = !state.autoRotate;
+      btnRotate.classList.toggle('active', state.autoRotate);
+      viewers.forEach(v => { v.controls.autoRotate = state.autoRotate; });
+    };
+    btnGrid.onclick = () => {
+      state.showGrid = !state.showGrid;
+      btnGrid.classList.toggle('active', state.showGrid);
+      viewers.forEach(v => { v.grid.visible = state.showGrid; });
+      if (modalViewer) modalViewer.grid.visible = state.showGrid;
+    };
+    btnWire.onclick = () => {
+      state.wireframe = !state.wireframe;
+      btnWire.classList.toggle('active', state.wireframe);
+      viewers.forEach(v => v.setWireframe(state.wireframe));
+      if (modalViewer) modalViewer.setWireframe(state.wireframe);
+    };
+    btnReset.onclick = () => viewers.forEach(v => v.resetCamera(24, 13));
+
+    window.addEventListener('resize', () => {
+      viewers.forEach(v => v.resize());
+      if (modalViewer) modalViewer.resize();
+    });
+
+    function animate() {
+      requestAnimationFrame(animate);
+      if (modalViewer) {
+        modalViewer.controls.update();
+        modalViewer.renderer.render(modalViewer.scene, modalViewer.camera);
+      } else {
+        for (const v of viewers) {
+          v.controls.update();
+          v.renderer.render(v.scene, v.camera);
+        }
+      }
+    }
+    animate();
+  </script>
+</body>
+</html>

@@ -52,6 +52,20 @@ const MAX_DOCUMENT_SETS=6;    // bàn phải phòng tư liệu: 6 tư liệu ch�
 // hai đầu trùng với hai đầu hàng tượng. Thứ tự: pháo · cờ Tây Sơn · cọc Bạch Đằng · thuyền chiến.
 // Đổi vị trí/giãn cách chỉ cần sửa mảng này (giữ nguyên 4 phần tử, tăng dần).
 const ARTIFACT_ROW_X=[10.5,16.5,22.5,28.5];
+// position/rotation theo [x,y,z]; tọa độ tính bằng mét, góc bằng radian; height là chiều cao fit trước scale.
+const MODEL_DISPLAY_CONFIG={
+  statues:[
+    {id:'tuong-minh-mang',path:'models/tuong-minh-mang.glb',title:'Tượng Minh Mạng',subtitle:'TRIỀU NGUYỄN',position:[15,1.63,-3.55],rotation:[0,0,0],height:2.7,scale:1,labelFacing:1},
+    {id:'tuong-le-thanh-tong',path:'models/tuong-le-thanh-tong.glb',title:'Tượng Lê Thánh Tông',subtitle:'NHÀ LÊ SƠ',position:[20,1.63,-3.55],rotation:[0,0,0],height:2.7,scale:1,labelFacing:1},
+    {id:'tuong-ho-quy-ly',path:'models/tuong-ho-quy-ly.glb',title:'Tượng Hồ Quý Ly',subtitle:'NHÀ HỒ',position:[25,1.63,-3.55],rotation:[0,0,0],height:2.7,scale:1,labelFacing:1}
+  ],
+  artifacts:[
+    {id:'bia-tien-si',path:'models/bia-tien-si.glb',title:'Bia tiến sĩ',subtitle:'VĂN MIẾU - QUỐC TỬ GIÁM',position:[15,1.63,3.55],rotation:[0,Math.PI,0],height:2,scale:.75,labelFacing:-1},
+    {id:'luat-hong-duc',path:'models/luat-hong-duc.glb',title:'Luật Hồng Đức',subtitle:'THỜI LÊ THÁNH TÔNG',position:[22,1.63,3.55],rotation:[0,Math.PI,0],height:1.05,scale:1,labelFacing:-1},
+    {id:'sung-than-co',path:'models/sung-than-co.glb',title:'Súng thần công',subtitle:'VŨ KHÍ CỔ',position:[29,1.63,3.55],rotation:[0,Math.PI,0],height:1.4,scale:.9,labelFacing:-1},
+    {id:'tien-giay-nha-ho',path:'models/tien-giay-nha-ho.glb',title:'Tiền giấy nhà Hồ',subtitle:'THÔNG BẢO HỘI SAO · 1396',position:[36,1.63,3.55],rotation:[0,Math.PI,0],height:.9,scale:1,labelFacing:-1}
+  ]
+};
 const GALLERY_SLOTS=[
   {id:'xiem-1',wall:'xiem',label:'Tường phía Xiêm · vị trí 1',position:[-18,2.5,-5.72],yaw:0},
   {id:'xiem-2',wall:'xiem',label:'Tường phía Xiêm · vị trí 2',position:[-14,2.5,-5.72],yaw:0},
@@ -1310,7 +1324,7 @@ edBody.addEventListener('click',e=>{
     const re=/(<script id="seed" type="application\/json">)[\s\S]*?(<\/script>)/;
     download(slug(S.meta.war)+'.html',SRC.replace(re,(m,a,b)=>a+json+b),'text/html');
     document.querySelectorAll('link[href$="museum-fixed.css"],script[src$="museum-fixed.js"]').forEach(asset=>downloadAsset(asset.href));
-    ['videos/RGXM.mp4','videos/NH-DD.mp4','videos/ngoquyen938.mp4','images/phong-hien-vat-tay-son.webp','models/phao.glb','models/coc.glb','models/thuyenchienxiem.glb','models/tuong3d.glb','models/tuong3d3.glb','models/tuong3d4.glb','models/tuong3d5.glb','models/tuong3d6.glb'].forEach(name=>downloadAsset(new URL(name,location.href).href));
+    ['videos/RGXM.mp4','videos/NH-DD.mp4','videos/ngoquyen938.mp4','images/phong-hien-vat-tay-son.webp','models/phao.glb','models/coc.glb','models/thuyenchienxiem.glb','models/tuong3d.glb','models/tuong3d3.glb','models/tuong3d4.glb','models/tuong3d5.glb','models/tuong3d6.glb','models/tuong-minh-mang.glb','models/tuong-le-thanh-tong.glb','models/tuong-ho-quy-ly.glb','models/bia-tien-si.glb','models/luat-hong-duc.glb','models/sung-than-co.glb','models/tien-giay-nha-ho.glb'].forEach(name=>downloadAsset(new URL(name,location.href).href));
     toast('Đã xuất mã và media. Đặt các file tải xuống vào đúng thư mục images, models, videos và resources của dự án.');
   }
   if(t.closest('#resetSample')&&confirm('Khôi phục nội dung mẫu sẽ xoá toàn bộ nội dung hiện tại. Tiếp tục?')){S=norm(clone(DEFAULT));save();ed.id=S.items[0].id;applyMeta();renderEd();toast('Đã khôi phục nội dung mẫu.')}
@@ -1561,7 +1575,7 @@ function walkInit(){
     const key=new T3.DirectionalLight(0xffd7a0,2.0);key.position.set(-5,12,7);key.castShadow=false;W.scene.add(key);
     const fill=new T3.DirectionalLight(0xd8e6ff,.45);fill.position.set(6,8,-6);fill.castShadow=false;W.scene.add(fill);
     W.targets=[];W.solids=[];W.ships=[];W.rooms=[];
-    walkBuildArchitecture();walkBuildGallery();walkBuildArtifacts();walkBuildTaySonDisplays();walkBuildBattle();walkBuildDocuments();walkBuildAtmosphere();
+    walkBuildArchitecture();walkBuildGallery();walkBuildArtifacts();walkBuildStatueDisplays();walkBuildBattle();walkBuildDocuments();walkBuildAtmosphere();
     W.ray=new T3.Raycaster();W.centerRay=new T3.Vector2(0,0);W.ready=true;W.last=performance.now();
     window.addEventListener('resize',walkResize);
   }catch(err){console.error(err);walkTextToast('Không khởi tạo được không gian 3D trên trình duyệt này. Hãy thử Chrome hoặc Edge mới nhất.');}
@@ -1979,6 +1993,13 @@ function walkModelGeneric(root,it){
   else if(/tượng|tuong|tướng|tuong-quan|quan/i.test(it.title+' '+it.art))walkModelStatue(root);
   else if(/xe|bicycle|thồ|tho/i.test(it.title+' '+it.art))walkModelBicycle(root);
   else if(/súng|sung|điểu thương|dieu thuong/i.test(it.title+' '+it.art))walkModelGun(root);
+  else if(/bia|stele/i.test(it.title+' '+it.art)){
+    walkBox(.92,1.55,.24,metal,0,.86,0,{parent:root});walkBox(1.12,.16,.4,dark,0,.08,0,{parent:root});
+  }else if(/luật|luat/i.test(it.title+' '+it.art)){
+    walkBox(.82,.14,.6,dark,0,.08,0,{parent:root});walkBox(.78,.1,.56,metal,0,.2,0,{parent:root});
+  }else if(/tiền|tien|giấy|giay/i.test(it.title+' '+it.art)){
+    walkBox(.84,.035,.58,metal,0,.05,0,{parent:root});
+  }
   else if(/bếp|bep/i.test(it.title+' '+it.art)){
     walkBox(1.35,.35,1.05,dark,0,.17,0,{parent:root});walkBox(1.1,.16,.82,metal,0,.42,0,{parent:root});
     const fire=new THREE.MeshStandardMaterial({color:0xff7a19,emissive:0xff4d00,emissiveIntensity:1.8});walkSphere(.19,fire,0,.65,0,{x:1.25,y:.75,z:1.25},root);
@@ -2034,13 +2055,7 @@ function walkModelTaySonFlag(root){
   }
 }
 function walkBuildArtifacts(){
-  const allItems=S.items.filter(i=>i.type==='daocu');
-  const flagItem=allItems.find(it=>it.art==='co-tay-son'||/lá cờ|la co/i.test(it.title||''));
-  if(flagItem){
-    const displayX=ARTIFACT_ROW_X[1],displayZ=3.55,position={x:displayX,y:flagItem.position3D?.y??1.63,z:flagItem.position3D?.z??displayZ};
-    walkPedestal(displayX,displayZ,flagItem.title,flagItem.date||'THỜI KỲ TÂY SƠN',-1, .25);
-    const flag=new THREE.Group();flag.position.set(position.x,position.y,position.z);flag.rotation.y=Math.PI;flag.userData.item=flagItem;walkModelGeneric(flag,flagItem);W.scene.add(flag);W.targets.push(flag);
-  }
+  walkBuildConfiguredDisplays(MODEL_DISPLAY_CONFIG.artifacts);
   walkSign('HIỆN VẬT CÁC CUỘC KHÁNG CHIẾN CHỐNG XÂM LƯỢC','THẾ KỈ THỨ X-XVIII',30.65,5.05,-4,-Math.PI/2,'#4a1718');
   walkSign('HIỆN VẬT CÁC CUỘC KHÁNG CHIẾN CHỐNG XÂM LƯỢC','THẾ KỈ THỨ X-XVIII',30.65,5.05,4,-Math.PI/2,'#273c32');
 }
@@ -2088,91 +2103,33 @@ function walkLoadGLB(path,target,height,color,metalness,roughness,fallback,optio
     toast(`Không tải được ${path}; đang dùng mô hình dự phòng.`);
   });
 }
-function walkBuildTaySonDisplays(){
-  // Không gian hiện vật lấy cảm hứng từ ảnh tham khảo: tường kem, viền đồng,
-  // bệ gỗ nâu, mặt nhung đỏ và tủ kính trưng bày.
-  const wood=walkMaterial(0x4a2c1b,.58,.12),woodTop=walkMaterial(0x6b4027,.48,.16),
-    brass=walkMaterial(0xb88b48,.3,.68),velvet=walkMaterial(0x681f25,.88,.02),
-    stone=walkMaterial(0xbdb4a4,.72,.03),iron=walkMaterial(0x4a4943,.35,.72);
-  const glass=new THREE.MeshStandardMaterial({color:0xd9e8e9,roughness:.12,metalness:.08,transparent:true,opacity:.18,depthWrite:false});
-  function caseBase(x,z,w,d){
-    walkBox(w,.62,d,wood,x,.36,z);walkBox(w+.06,.08,d+.06,brass,x,.71,z);
-    walkBox(w-.12,.045,d-.12,velvet,x,.775,z);
-    // Four slender glass sides and a clear lid.
-    walkBox(.035,.62,d-.08,glass,x-w/2+.035,1.08,z,{cast:false});
-    walkBox(.035,.62,d-.08,glass,x+w/2-.035,1.08,z,{cast:false});
-    walkBox(w-.08,.62,.035,glass,x,1.08,z-d/2+.035,{cast:false});
-    walkBox(w-.08,.62,.035,glass,x,1.08,z+d/2-.035,{cast:false});
-    walkBox(w-.04,.025,d-.04,glass,x,1.405,z,{cast:false});
-  }
-  function plaque(x,z,title,sub,w=1.8,y=1.04,yaw=0,tilt=0){
-    const mat=new THREE.MeshBasicMaterial({map:walkLabelTexture(title,sub,'#382116'),side:THREE.DoubleSide});
-    const p=new THREE.Mesh(new THREE.PlaneGeometry(w,.42),mat);p.position.set(x,y,z);p.rotation.set(tilt,yaw,0);W.scene.add(p);
-  }
-  const statueItem=S.items.find(i=>i.type==='daocu'&&/tượng\s*quang trung/i.test(i.title||''));
-  const statueDisplays=[
-    {path:'models/tuong3d.glb',title:'Tượng Quang Trung',subtitle:'THỜI KỲ TÂY SƠN',x:10.5,item:statueItem},
-    {path:'models/tuong3d4.glb',title:'Tượng Trần Hưng Đạo',subtitle:'NHÀ TRẦN',x:15,modelOptions:{rotationX:.25}},
-    {path:'models/tuong3d3.glb',title:'Tượng Ngô Quyền',subtitle:'NHÀ NGÔ',x:19.5,modelOptions:{rotationX:-.32}},
-    {path:'models/tuong3d5.glb',title:'Tượng Lý Thường Kiệt',subtitle:'NHÀ LÝ',x:24},
-    {path:'models/tuong3d6.glb',title:'Tượng Lê Hoàn',subtitle:'NHÀ TIỀN LÊ',x:28.5}
-  ];
-  statueDisplays.forEach(display=>{
-    const item=display.item||S.items.find(it=>it.type==='daocu'&&it.title===display.title)||{
-      id:display.path.replace('.glb',''),type:'daocu',title:display.title,date:'Mô hình minh họa',
-      origin:'Mô hình 3D minh họa',detail:`Mô hình 3D ${display.title.toLowerCase()} được trưng bày trong phòng hiện vật.`,
-      script:`Đây là ${display.title.toLowerCase()}, được giới thiệu qua mô hình 3D.`,question:'Quan sát mô hình và nêu điểm nổi bật của nhân vật lịch sử này.'
+function walkBuildConfiguredDisplays(displays){
+  displays.forEach(display=>{
+    const item=S.items.find(it=>it.id===display.id)||{
+      id:display.id,type:'daocu',title:display.title,date:'Mô hình minh họa',
+      origin:'Mô hình 3D minh họa',detail:`${display.title} được trưng bày dưới dạng mô hình 3D.`,
+      script:`Đây là ${display.title.toLowerCase()}, được giới thiệu qua mô hình 3D.`,
+      question:'Quan sát mô hình và nêu điểm nổi bật của hiện vật này.'
     };
-    const position=item.position3D||{x:display.x,y:1.63,z:-3.55};
-    walkPedestal(display.x,-3.55,item.title||display.title,display.subtitle);
-    const statue=new THREE.Group();statue.position.set(position.x,position.y,position.z);statue.rotation.y=0;statue.userData.item=item;W.scene.add(statue);
-    walkLoadGLB(display.path,statue,2.7,0x765333,.48,.62,()=>walkModelStatue(statue),display.modelOptions);
-    W.targets.push(statue);walkPointLight(position.x,position.y+3.07,position.z,0xffd39a,1.0,5.5);
+    const [x,y,z]=display.position;
+    walkPedestal(x,z,item.title||display.title,display.subtitle,display.labelFacing);
+    const model=new THREE.Group();
+    model.position.set(x,y,z);model.rotation.set(...display.rotation);model.scale.setScalar(display.scale);
+    model.userData.item=item;W.scene.add(model);
+    walkLoadGLB(display.path,model,display.height,0x765333,.48,.62,()=>walkModelGeneric(model,item),{preserveMaterials:true});
+    W.targets.push(model);walkPointLight(x,y+display.height+.35,z,0xffd39a,1.0,5.5);
   });
-  // The opposite row holds the flag, cannon, stakes and boat (see ARTIFACT_ROW_X).
-  const cannonX=ARTIFACT_ROW_X[0];
-  walkBox(2.72,.32,1.58,wood,cannonX,.2,3.55);
-  walkBox(2.78,.07,1.64,brass,cannonX,.395,3.55);
-  walkBox(2.64,.045,1.5,velvet,cannonX,.45,3.55);
-  const cannonItem=S.items.find(it=>it.type==='daocu'&&it.art==='phao-tay-son');
-  const cannonPosition={x:cannonX,y:cannonItem?.position3D?.y??.49,z:cannonItem?.position3D?.z??3.55};
-  const cannon=new THREE.Group();cannon.position.set(cannonPosition.x,cannonPosition.y,cannonPosition.z);cannon.rotation.y=-Math.PI/2;
-  if(cannonItem)cannon.userData.item=cannonItem;
-  W.scene.add(cannon);if(cannonItem)W.targets.push(cannon);
-  walkLoadGLB('models/phao.glb',cannon,1.85,0x815840,.16,.92,()=>walkModelCannon(cannon),{fitAxis:'z',rotationX:.24,baseOffset:.12,carriage:true});
-  plaque(cannonX,2.55,(cannonItem?.title||'PHÁO THỜI TÂY SƠN').toLocaleUpperCase('vi'),cannonItem?.date||'MÔ HÌNH TÁI DỰNG',1.8,1.04,Math.PI);
-  // Helmet under glass.
-  // caseBase(17.1,-3.65,2.35,1.35);
-  // const helmetMetal=walkMaterial(0x75634b,.32,.72),helmetDark=walkMaterial(0x3e3024,.5,.42);
-  // const dome=new THREE.Mesh(new THREE.SphereGeometry(.42,20,14,0,Math.PI*2,0,Math.PI*.58),helmetMetal);dome.position.set(17.1,1.12,-3.65);dome.scale.set(1,.8,1);W.scene.add(dome);
-  // walkBox(.9,.07,.72,helmetDark,17.1,.91,-3.65);walkBox(.08,.34,.08,brass,17.1,1.42,-3.65);
-  // plaque(17.1,.0,'MŨ TRẤN THỦ','TRANG BỊ QUÂN ĐỘI',1.7);
-  const stakeItem=S.items.find(it=>it.type==='daocu'&&it.art==='coc-bach-dang');
-  if(stakeItem){
-    const stakeX=ARTIFACT_ROW_X[2];
-    walkPedestal(stakeX,3.55,stakeItem.title,stakeItem.date||'MÔ HÌNH MINH HỌA',-1,.25);
-    const stakePosition={x:stakeX,y:stakeItem.position3D?.y??1.63,z:stakeItem.position3D?.z??3.55};
-    const stakes=new THREE.Group();stakes.position.set(stakePosition.x,stakePosition.y,stakePosition.z);stakes.rotation.y=Math.PI;stakes.userData.item=stakeItem;W.scene.add(stakes);W.targets.push(stakes);
-    walkLoadGLB('models/coc.glb',stakes,1.8,0x765333,.48,.7,()=>walkModelBachDangStakes(stakes),{preserveMaterials:true});
-  }
-  const boatItem=S.items.find(it=>it.type==='daocu'&&it.art==='thuyen-chien-xiem');
-  if(boatItem){
-    const boatX=ARTIFACT_ROW_X[3];
-    walkPedestal(boatX,3.55,boatItem.title,boatItem.date||'MÔ HÌNH MINH HỌA',-1,.25);
-    const boatPosition={x:boatX,y:boatItem.position3D?.y??1.63,z:boatItem.position3D?.z??3.55};
-    const boat=new THREE.Group();boat.position.set(boatPosition.x,boatPosition.y,boatPosition.z);boat.rotation.y=Math.PI;boat.userData.item=boatItem;W.scene.add(boat);W.targets.push(boat);
-    walkLoadGLB('models/thuyenchienxiem.glb',boat,1.05,0x765333,.48,.7,()=>walkModelBoat(boat),{preserveMaterials:true});
-  }
+}
+function walkBuildStatueDisplays(){
+  walkBuildConfiguredDisplays(MODEL_DISPLAY_CONFIG.statues);
   // Reference photo mounted as a framed image on the back wall.
   const frame=walkMaterial(0xb88b48,.3,.6);
-  //walkBox(4.7,2.8,.14,frameDark,19.68,2.75,0);
   walkBox(.18,.12,4.82,frame,30.58,4.17,0);walkBox(.18,.12,4.82,frame,30.58,1.33,0);
   walkBox(.12,2.85,.18,frame,30.58,2.75,-2.35);walkBox(.12,2.85,.18,frame,30.58,2.75,2.35);
   const canvas=new THREE.Mesh(new THREE.PlaneGeometry(4.5,2.58),new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide}));
   canvas.position.set(30.57,2.75,0);canvas.rotation.y=-Math.PI/2;W.scene.add(canvas);
   const refImg=new Image();refImg.onload=()=>{const tex=new THREE.Texture(refImg);tex.colorSpace=THREE.SRGBColorSpace;tex.needsUpdate=true;canvas.material.map=tex;canvas.material.color.set(0xffffff);canvas.material.needsUpdate=true;};refImg.src='images/phong-hien-vat-tay-son.webp';
-  // Warm spotlights and subtle brass posts evoke the museum reference.
-  ARTIFACT_ROW_X.forEach(x=>walkPointLight(x,4.7,3.55,0xffd39a,1.0,5.5));
+  MODEL_DISPLAY_CONFIG.artifacts.forEach(({position})=>walkPointLight(position[0],4.7,position[2],0xffd39a,1.0,5.5));
   const postMat=walkMaterial(0xc49a51,.26,.7);
   [[9.3,-5.55],[13.2,-5.55],[17.1,-5.55],[21,-5.55],[24.9,-5.55],[29.4,-5.55],[9.3,5.55],[13.2,5.55],[17.1,5.55],[21,5.55],[24.9,5.55],[29.4,5.55]].forEach(([x,z])=>{
     walkCylinder(.055,.07,.68,postMat,x,.34,z,{seg:12});walkSphere(.12,postMat,x,.72,z,{x:1,y:1,z:1});
