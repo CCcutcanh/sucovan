@@ -100,6 +100,7 @@
     const MeshoptDecoder=meshoptModule?.MeshoptDecoder||null;
     window.THREE=Object.assign({},THREE,{GLTFLoader,MeshoptDecoder});
     const app=document.createElement('script');
+    app.type='module';
     app.src='museum-fixed.js';
     app.onerror=()=>{
       console.error('Không tải được museum-fixed.js.');
