@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="vi"><meta charset="utf-8"><title>Kiểm tra GLB</title>
+<body style="font-family:system-ui;background:#1b1714;color:#f0e6d2;padding:20px">
+<pre id="log">Đang tải...</pre>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.module.js"}}</script>
+<script type="module">
+const log = document.getElementById('log');
+try {
+  const [THREE, {GLTFLoader}, meshopt] = await Promise.all([
+    import('https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.module.js'),
+    import('https://cdn.jsdelivr.net/npm/three@0.159.0/examples/jsm/loaders/GLTFLoader.js'),
+    import('https://cdn.jsdelivr.net/npm/three@0.159.0/examples/jsm/libs/meshopt_decoder.module.js')
+  ]);
+  const loader = new GLTFLoader();
+  loader.setMeshoptDecoder(meshopt.MeshoptDecoder);
+  loader.load('../models/tuong-le-thanh-tong.glb', gltf => {
+    const box = new THREE.Box3().setFromObject(gltf.scene);
+    const size = box.getSize(new THREE.Vector3());
+    let meshes = 0, tris = 0, withNormals = 0, withColors = 0;
+    const mats = [];
+    gltf.scene.traverse(n => {
+      if (!n.isMesh) return;
+      meshes++;
+      tris += n.geometry.index ? n.geometry.index.count / 3 : n.geometry.attributes.position.count / 3;
+      if (n.geometry.attributes.normal) withNormals++;
+      if (n.geometry.attributes.color) withColors++;
+      mats.push({ vertexColors: n.material.vertexColors,
+                  color: '#' + n.material.color.getHexString(),
+                  metalness: n.material.metalness, roughness: n.material.roughness });
+    });
+    log.textContent = JSON.stringify({ status: 'OK', size: size.toArray().map(v => +v.toFixed(3)),
+      meshes, tris, withNormals, withColors, mats }, null, 2);
+  }, undefined, e => { log.textContent = 'LỖI TẢI: ' + e; });
+} catch (e) { log.textContent = 'LỖI IMPORT: ' + e; }
+</script>
+</body></html>

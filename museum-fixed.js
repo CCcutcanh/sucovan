@@ -46,8 +46,8 @@ const TYPES={
 const ORDER=['tranh','tailieu','tulieuanh','anh','dohoa','sahinh','phim','daocu'];
 const FX=[['curtain','Màn nhung'],['iris','Mở vòng tròn'],['fade','Mờ dần'],['wipe','Lật trang'],['random','Ngẫu nhiên']];
 const MAX_GALLERY_IMAGES=8;
-const MAX_DOCUMENT_IMAGES=8;
-const MAX_DOCUMENT_SETS=8;
+const MAX_DOCUMENT_IMAGES=3;  // bàn trái phòng tư liệu: 3 ảnh tư liệu (tulieuanh)
+const MAX_DOCUMENT_SETS=6;    // bàn phải phòng tư liệu: 6 tư liệu chữ (tailieu)
 // Hàng hiện vật đối diện trong phòng hiện vật (không tính 5 tượng): 4 hiện vật cách đều nhau,
 // hai đầu trùng với hai đầu hàng tượng. Thứ tự: pháo · cờ Tây Sơn · cọc Bạch Đằng · thuyền chiến.
 // Đổi vị trí/giãn cách chỉ cần sửa mảng này (giữ nguyên 4 phần tử, tăng dần).
@@ -1042,7 +1042,7 @@ function edItems(){
   const list=S.items.map(x=>`<li class="${x.id===ed.id?'on':''}" data-id="${esc(x.id)}"><span>${TYPES[x.type].icon}</span><span class="nm">${esc(x.title||'(chưa đặt tên)')}</span><span class="ctl"><button data-act="up" title="Lên trên">↑</button><button data-act="down" title="Xuống dưới">↓</button><button data-act="del" title="Xoá">🗑</button></span></li>`).join('');
   const galleryItems=S.items.filter(isGalleryImage),hungCount=galleryItems.filter(item=>GALLERY_SLOTS.some(slot=>slot.id===item.gallerySlot)).length,unhungCount=galleryItems.length-hungCount;
   const galleryStatus=`Ảnh đang treo: ${hungCount}/${MAX_GALLERY_IMAGES}${unhungCount?` · ${unhungCount} ảnh chưa treo`:''}. Tối đa ${MAX_GALLERY_IMAGES} vị trí treo.`;
-  const documentImageStatus=`Ảnh tư liệu trên bàn phòng tư liệu: ${S.items.filter(isDocumentImage).length}/${MAX_DOCUMENT_IMAGES}.`;
+  const documentImageStatus=`Bàn phòng tư liệu: ảnh ${S.items.filter(isDocumentImage).length}/${MAX_DOCUMENT_IMAGES} · chữ ${S.items.filter(it=>it.type==='tailieu').length}/${MAX_DOCUMENT_SETS}.`;
   return `<div class="ed-split"><div class="ed-list"><button class="btn primary" id="addItem">+ Thêm hiện vật</button><p class="small" style="margin-top:10px">${galleryStatus}</p><p class="small">${documentImageStatus}</p><p class="small">Thứ tự trong danh sách cũng là thứ tự khi tham quan tự động. Mọi chỉnh sửa được lưu ngay.</p><ul>${list||'<li class="small">Chưa có hiện vật.</li>'}</ul></div><div class="ed-form" id="edForm">${it?formHTML(it):'<p class="small">Chọn một hiện vật bên trái để sửa, hoặc bấm "Thêm hiện vật".</p>'}</div></div>`;
 }
 function formHTML(it){
@@ -1067,8 +1067,8 @@ function formHTML(it){
       <div><label for="imgPath">Tên file ảnh trong thư mục dự án</label><input type="text" id="imgPath" value="${esc(/^data:/i.test(it.img||'')?'':it.img)}" placeholder="images/ten-anh.jpg"><p class="small" style="margin:8px 0">Chép ảnh vào thư mục images rồi nhập đường dẫn tương đối, ví dụ images/rach-gam.jpg. Không tải ảnh lên trình duyệt.</p>${it.img?'<button class="btn sm danger" id="imgDel">Bỏ ảnh khỏi hiện vật</button>':''}</div>
     </div></div>
   ${galleryPosition}
-  ${isDocImage?`<div class="help">Đây là ảnh tư liệu trưng bày trên bàn bên trái của phòng tư liệu (3D). Ảnh này không chiếm vị trí treo tường ở phòng ảnh. Hiện có ${S.items.filter(isDocumentImage).length}/${MAX_DOCUMENT_IMAGES} ảnh tư liệu.</div>`:''}
-  ${isDoc?`<div class="fld"><label>Nội dung tư liệu (mỗi dòng là một đoạn, hiện trên tờ giấy tư liệu)</label><textarea data-k="text" style="min-height:140px">${esc(it.text)}</textarea></div>`:''}
+  ${isDocImage?`<div class="help">Đây là ảnh tư liệu trưng bày trên bàn bên trái của phòng tư liệu (3D). Ảnh này không chiếm vị trí treo tường ở phòng ảnh. Tối đa ${MAX_DOCUMENT_IMAGES} ảnh; hiện có ${S.items.filter(isDocumentImage).length}/${MAX_DOCUMENT_IMAGES} ảnh tư liệu.</div>`:''}
+  ${isDoc?`<div class="help">Đây là tư liệu chữ trưng bày trên bàn bên phải của phòng tư liệu (3D), không kèm ảnh. Tối đa ${MAX_DOCUMENT_SETS} tập; hiện có ${S.items.filter(x=>x.type==='tailieu').length}/${MAX_DOCUMENT_SETS} tập hồ sơ.</div><div class="fld"><label>Nội dung tư liệu (mỗi dòng là một đoạn, hiện trên tờ giấy tư liệu)</label><textarea data-k="text" style="min-height:140px">${esc(it.text)}</textarea></div>`:''}
   <div class="fld"><label>Mô tả chi tiết (hiện ở khung thông tin bên phải, mỗi dòng là một đoạn)</label><textarea data-k="detail">${esc(it.detail)}</textarea></div>
   <div class="fld"><label>Kịch bản thuyết minh (mỗi dòng là một đoạn, hiện thành phụ đề và đọc to khi tham quan tự động)</label><textarea data-k="script" style="min-height:130px">${esc(it.script)}</textarea></div>
   <div class="fld"><label>Câu hỏi suy ngẫm cho học sinh (có thể để trống)</label><textarea data-k="question" style="min-height:60px">${esc(it.question)}</textarea></div>
@@ -1179,13 +1179,21 @@ edBody.addEventListener('input',e=>{
   }
   if(k){
     const it=S.items.find(i=>i.id===ed.id);if(!it)return;
-    if(k==='type'&&isGalleryImage({type:t.value})&&!isGalleryImage(it)){
-      if(S.items.filter(isGalleryImage).length>=MAX_GALLERY_IMAGES){
-        t.value=it.type;toast(`Phòng hình ảnh đã đạt giới hạn ${MAX_GALLERY_IMAGES} ảnh.`);return;
+    if(k==='type'){
+      if(isDocumentImage({type:t.value})&&!isDocumentImage(it)&&S.items.filter(isDocumentImage).length>=MAX_DOCUMENT_IMAGES){
+        t.value=it.type;toast(`Bàn ảnh tư liệu đã đạt giới hạn ${MAX_DOCUMENT_IMAGES} ảnh.`);return;
       }
-      const slot=firstAvailableGallerySlot(S.items.filter(item=>item.id!==it.id),it.campaign==='thanh'?'thanh':'xiem');
-      if(!slot){t.value=it.type;toast('Không còn vị trí trống trong phòng hình ảnh.');return;}
-      it.gallerySlot=slot.id;
+      if(t.value==='tailieu'&&it.type!=='tailieu'&&S.items.filter(x=>x.type==='tailieu').length>=MAX_DOCUMENT_SETS){
+        t.value=it.type;toast(`Bàn hồ sơ chữ đã đạt giới hạn ${MAX_DOCUMENT_SETS} tập.`);return;
+      }
+      if(isGalleryImage({type:t.value})&&!isGalleryImage(it)){
+        if(S.items.filter(isGalleryImage).length>=MAX_GALLERY_IMAGES){
+          t.value=it.type;toast(`Phòng hình ảnh đã đạt giới hạn ${MAX_GALLERY_IMAGES} ảnh.`);return;
+        }
+        const slot=firstAvailableGallerySlot(S.items.filter(item=>item.id!==it.id),it.campaign==='thanh'?'thanh':'xiem');
+        if(!slot){t.value=it.type;toast('Không còn vị trí trống trong phòng hình ảnh.');return;}
+        it.gallerySlot=slot.id;
+      }
     }
     if(k==='gallerySlot'){
       const taken=S.items.some(item=>item.id!==it.id&&isGalleryImage(item)&&item.gallerySlot===t.value);
@@ -1254,11 +1262,14 @@ edBody.addEventListener('click',e=>{
   const videoDelete=t.closest('[data-video-delete]');
   if(videoDelete){const i=Number(videoDelete.dataset.videoDelete);if(confirm(`Xoá video “${(S.videos||[])[i]?.name||''}”?`)){S.videos.splice(i,1);save();renderEd();toast('Đã xoá video.');}return;}
   if(t.closest('#addItem')){
-    const canAddImage=S.items.filter(isGalleryImage).length<MAX_GALLERY_IMAGES;
-    const slot=canAddImage?firstAvailableGallerySlot(S.items):null;
-    const it={id:uid(),type:canAddImage?'tranh':'tailieu',title:'Hiện vật mới',date:'',origin:'',detail:'',script:'',question:'',img:'',art:'',text:'',phases:'',hotspots:'',inTour:true,gallerySlot:slot?.id||''};
+    const canAddGallery=S.items.filter(isGalleryImage).length<MAX_GALLERY_IMAGES;
+    const canAddDocImage=S.items.filter(isDocumentImage).length<MAX_DOCUMENT_IMAGES;
+    const canAddDocText=S.items.filter(x=>x.type==='tailieu').length<MAX_DOCUMENT_SETS;
+    const type=canAddGallery?'tranh':canAddDocText?'tailieu':canAddDocImage?'tulieuanh':'daocu';
+    const slot=canAddGallery?firstAvailableGallerySlot(S.items):null;
+    const it={id:uid(),type,title:'Hiện vật mới',date:'',origin:'',detail:'',script:'',question:'',img:'',art:'',text:'',phases:'',hotspots:'',inTour:true,gallerySlot:slot?.id||''};
     S.items.push(it);ed.id=it.id;save();renderEd();
-    if(!canAddImage)toast(`Đã đủ ${MAX_GALLERY_IMAGES} ảnh treo; hiện vật mới được tạo dạng tư liệu.`);
+    if(!canAddGallery)toast(`Đã đủ ${MAX_GALLERY_IMAGES} ảnh treo; hiện vật mới được tạo dạng ${TYPES[type].label.toLowerCase()}.`);
     return;
   }
   const act=t.closest('[data-act]');
@@ -2557,7 +2568,7 @@ function walkUpdateScreen(t){
 }
 function walkBuildDocuments(){
   const wood=walkMaterial(0x493323,.66,.12),dark=walkMaterial(0x231913,.62,.2),brass=walkMaterial(0xa98243,.38,.5);
-  // Bàn bên trái trưng bày các ảnh tư liệu (loại tulieuanh), bàn bên phải trưng bày 8 tập hồ sơ.
+  // Bàn bên trái trưng bày tối đa 3 ảnh tư liệu (loại tulieuanh), bàn bên phải tối đa 6 tập hồ sơ chữ (loại tailieu).
   // Ảnh ở đây độc lập với 8 ảnh treo tường của phòng ảnh, nên có thể sửa riêng trong museum-data.json.
   const allDocumentImages=S.items.filter(isDocumentImage);
   if(allDocumentImages.length>MAX_DOCUMENT_IMAGES)console.warn(`Chỉ trưng bày ${MAX_DOCUMENT_IMAGES} ảnh tư liệu đầu tiên trên bàn tư liệu.`);
@@ -2566,19 +2577,17 @@ function walkBuildDocuments(){
   if(allDocuments.length>MAX_DOCUMENT_SETS)console.warn(`Chỉ trưng bày ${MAX_DOCUMENT_SETS} tập hồ sơ đầu tiên trên bàn tư liệu.`);
   const documentItems=allDocuments.slice(0,MAX_DOCUMENT_SETS);
   const displays=[
-    {items:imageItems,centerX:-3,title:'HÌNH ẢNH TƯ LIỆU',sub:`${imageItems.length} BỘ ẢNH · HAI CHIẾN THẮNG`,ink:'#4a1718'},
-    {items:documentItems,centerX:3,title:'HỒ SƠ TƯ LIỆU',sub:`${documentItems.length} TẬP HỒ SƠ · HAI CHIẾN THẮNG`,ink:'#273c32'}
+    {items:imageItems,centerX:-3,title:'HÌNH ẢNH TƯ LIỆU',sub:`${imageItems.length} BỘ ẢNH · HAI CHIẾN THẮNG`,ink:'#4a1718',columns:1,pageW:1.85,pageD:1.39,colStep:0,rowStep:1.75},
+    {items:documentItems,centerX:3,title:'HỒ SƠ TƯ LIỆU',sub:`${documentItems.length} TẬP HỒ SƠ · HAI CHIẾN THẮNG`,ink:'#273c32',columns:2,pageW:1.12,pageD:.84,colStep:1.32,rowStep:1.55}
   ];
-  displays.forEach(({items:group,centerX,title,sub,ink})=>{
-    // Bàn được mở rộng để xếp gọn 8 bộ ảnh/hồ sơ trên mỗi bàn mà vẫn giữ lối đi xung quanh.
+  displays.forEach(({items:group,centerX,title,sub,ink,columns:maxColumns,pageW,pageD,colStep,rowStep})=>{
+    // Giữ nguyên kích thước bàn 3 × 5,9 m; 3 ảnh xếp 1 cột căn giữa, 6 hồ sơ xếp 2 cột × 3 hàng.
     walkBox(3,.18,5.9,dark,centerX,.59,14.5,{solid:true});
     walkBox(2.85,.12,5.75,wood,centerX,.74,14.5);
     walkBox(2.95,.055,5.85,brass,centerX,.84,14.5);
     [-1.18,1.18].forEach(dx=>[-2.35,2.35].forEach(dz=>walkBox(.16,.58,.16,dark,centerX+dx,.29,14.5+dz)));
     walkSign(title,sub,centerX,3.8,19.66,Math.PI,ink);
-    const columns=group.length>4?2:1,rows=Math.max(1,Math.ceil(group.length/columns));
-    const pageW=columns===1?1.5:1.04,pageD=columns===1?1.125:.78;
-    const colStep=1.28,rowStep=rows>3?1.33:1.42;
+    const columns=Math.min(maxColumns,Math.max(1,group.length)),rows=Math.max(1,Math.ceil(group.length/columns));
     group.forEach((it,index)=>{
       const col=index%columns,row=Math.floor(index/columns);
       const x=centerX+(col-(columns-1)/2)*colStep,z=14.5+(row-(rows-1)/2)*rowStep;
