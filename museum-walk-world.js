@@ -209,8 +209,8 @@ function walkBuildGallery(){
     const slot=GALLERY_SLOTS.find(candidate=>candidate.id===it.gallerySlot);
     walkCreatePicture(it,slot.position,slot.yaw,2.25,1.68);
   });
-  walkSign('KHÁNG CHIẾN CHỐNG XÂM LƯỢC','THẾ KỈ X-XVIII',-14,4.2,-5.8,2*Math.PI,'#4a1718');
-  walkSign('KHÁNG CHIẾN CHỐNG XÂM LƯỢC','THẾ KỈ X-XVIII',-14,4.2,5.8,Math.PI,'#273c32');
+  walkSign('CÁC CUỘC CẢI CÁCH TRONG LỊCH SỬ','THẾ KỈ XIV-XIX',-14,4.2,-5.8,2*Math.PI,'#4a1718');
+  walkSign('CÁC CUỘC CẢI CÁCH TRONG LỊCH SỬ','THẾ KỈ XIV-XIX',-14,4.2,5.8,Math.PI,'#273c32');
 }
 function walkPedestal(x,z,label,subtitle='HIỆN VẬT MÔ PHỎNG',facing=1){
   const stone=walkMaterial(0xaaa18c,.5,.24),gold=walkMaterial(0xb88b43,.35,.5),black=walkMaterial(0x3b2921,.58,.22);
@@ -475,8 +475,8 @@ function walkModelTaySonFlag(root){
 }
 function walkBuildArtifacts(){
   walkBuildConfiguredDisplays(MODEL_DISPLAY_CONFIG.artifacts);
-  walkSign('HIỆN VẬT CÁC CUỘC KHÁNG CHIẾN CHỐNG XÂM LƯỢC','THẾ KỈ THỨ X-XVIII',30.65,5.05,-4,-Math.PI/2,'#4a1718');
-  walkSign('HIỆN VẬT CÁC CUỘC KHÁNG CHIẾN CHỐNG XÂM LƯỢC','THẾ KỈ THỨ X-XVIII',30.65,5.05,4,-Math.PI/2,'#273c32');
+  walkSign('HIỆN VẬT CÁC CUỘC CẢI CÁCH LỚN TRONG LỊCH SỬ VIỆT NAM','THẾ KỈ THỨ XIV-XIX',30.65,5.05,-4,-Math.PI/2,'#4a1718');
+  walkSign('HIỆN VẬT CÁC CUỘC CẢI CÁCH LỚN TRONG LỊCH SỬ VIỆT NAM','THẾ KỈ THỨ XIV-XIX',30.65,5.05,4,-Math.PI/2,'#273c32');
 }
 
 function walkCannonCarriage(root){
