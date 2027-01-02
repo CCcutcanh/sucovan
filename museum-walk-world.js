@@ -1,7 +1,7 @@
 import { ease, mix } from './museum-artwork.js';
 
 export function createWalkWorld(context) {
-  const {W, THREE, WALK_TYPES, S, MODEL_DISPLAY_CONFIG, $, $$, assetHref, ART, FILM_N, filmFrame, isGalleryImage, isDocumentImage, GALLERY_SLOTS, MAX_GALLERY_IMAGES, MAX_DOCUMENT_IMAGES, MAX_DOCUMENT_SETS, toast} = context;
+  const {W, THREE, WALK_TYPES, S, MODEL_DISPLAY_CONFIG, $, $$, assetHref, ART, FILM_N, filmFrame, isGalleryImage, isDocumentImage, GALLERY_SLOTS, VIDEO_POSITIONS, MAX_GALLERY_IMAGES, MAX_DOCUMENT_IMAGES, MAX_DOCUMENT_SETS, toast} = context;
 function walkMaterial(color,roughness=.72,metalness=.02,extra={}){return new THREE.MeshStandardMaterial(Object.assign({color,roughness,metalness},extra));}
 function walkBox(w,h,d,mat,x,y,z,opts={}){
   const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);mesh.position.set(x,y,z);mesh.castShadow=opts.cast!==false;mesh.receiveShadow=true;(opts.parent||W.scene).add(mesh);
@@ -209,8 +209,8 @@ function walkBuildGallery(){
     const slot=GALLERY_SLOTS.find(candidate=>candidate.id===it.gallerySlot);
     walkCreatePicture(it,slot.position,slot.yaw,2.25,1.68);
   });
-  walkSign('CÁC CUỘC CẢI CÁCH TRONG LỊCH SỬ','THẾ KỈ XIV-XIX',-14,4.2,-5.8,2*Math.PI,'#4a1718');
-  walkSign('CÁC CUỘC CẢI CÁCH TRONG LỊCH SỬ','THẾ KỈ XIV-XIX',-14,4.2,5.8,Math.PI,'#273c32');
+  walkSign('CẢI CÁCH LÊ THÁNH TÔNG','THẾ KỈ XV',-14,4.2,-5.8,2*Math.PI,'#4a1718');
+  walkSign('CẢI CÁCH HỒ QUÝ LY','1400-1407',-14,4.2,5.8,Math.PI,'#273c32');
 }
 function walkPedestal(x,z,label,subtitle='HIỆN VẬT MÔ PHỎNG',facing=1){
   const stone=walkMaterial(0xaaa18c,.5,.24),gold=walkMaterial(0xb88b43,.35,.5),black=walkMaterial(0x3b2921,.58,.22);
@@ -852,8 +852,7 @@ function walkBuildBattle(){
   const TV_WALL_Z_BACK=-20;     // mép tường phía cuối phòng
   const TV_WALL_Z_FRONT=-8;     // mép tường phía cửa vào
   const tvFrame=walkMaterial(0x252a2e,.32,.58);W.tvScreens=[];W.tvVideoElements={};W.tvVideoTextures={};W.tvPreviewsLoaded=false;
-  // Mỗi tường chỉ hiện ba video mới nhất của chiến dịch tương ứng, sắp theo năm tăng dần.
-  // Sửa năm ở mục Quản lý → Video (hoặc trong museum-data.json) là TV tự xếp lại theo thời gian.
+  // Vị trí có thể gán trực tiếp cho từng video; video chưa gán vẫn được xếp theo chiến dịch và niên đại.
   const videoYear=video=>{const match=String(video.date||'').match(/\d{3,4}/);return match?Number(match[0]):Infinity;};
   const videos=(S.videos||[]).filter(video=>video.path)
     .map((video,index)=>({video,index}))
@@ -867,11 +866,36 @@ function walkBuildBattle(){
   const tvRun=TV_SPACING*(TV_PER_WALL-1)+TV_FRAME_WIDTH;
   const tvFirstZ=(TV_WALL_Z_BACK+TV_WALL_Z_FRONT)/2-tvRun/2+TV_FRAME_WIDTH/2;
   const tvZs=Array.from({length:TV_PER_WALL},(_,i)=>tvFirstZ+i*TV_SPACING); // từ cuối phòng tới cửa
-  // Tường trái: từ cửa vào tới cuối phòng; tường phải: từ cuối phòng trở ra cửa.
-  const tvSlots=[
-    ...tvZs.slice().reverse().map((z,index)=>({x:-TV_WALL_X,z,yaw:Math.PI/2,campaign:'xiem',video:campaignVideos.xiem[index]})),
-    ...tvZs.map((z,index)=>({x:TV_WALL_X,z,yaw:-Math.PI/2,campaign:'thanh',video:campaignVideos.thanh[index]}))
-  ];
+  const assignedVideos=new Map(),usedVideos=new Set();
+  videos.filter(video=>video.position).forEach(video=>{
+    if(!VIDEO_POSITIONS.some(position=>position.id===video.position)){
+      console.warn(`Vị trí TV không hợp lệ "${video.position}" ở video ${video.id}.`);
+      return;
+    }
+    if(assignedVideos.has(video.position)){
+      console.warn(`Có nhiều video cùng chọn vị trí TV ${video.position}; giữ video ${assignedVideos.get(video.position).id}.`);
+      return;
+    }
+    assignedVideos.set(video.position,video);usedVideos.add(video);
+  });
+  const tvSlots=VIDEO_POSITIONS.map((position,index)=>{
+    const sideIndex=index%TV_PER_WALL;
+    const z=tvZs[TV_PER_WALL-1-sideIndex];
+    let video=assignedVideos.get(position.id);
+    if(!video){
+      const fallbackIndex=position.wall==='xiem'?sideIndex:TV_PER_WALL-1-sideIndex;
+      const fallback=campaignVideos[position.wall][fallbackIndex];
+      if(fallback&&!usedVideos.has(fallback)){video=fallback;usedVideos.add(fallback);}
+    }
+    return {
+      ...position,
+      x:position.wall==='xiem'?-TV_WALL_X:TV_WALL_X,
+      z,
+      yaw:position.wall==='xiem'?Math.PI/2:-Math.PI/2,
+      campaign:position.wall,
+      video
+    };
+  });
   tvSlots.forEach((slot,index)=>{
     const video=slot.video||{id:`video-placeholder-${index}`,title:'Video đang cập nhật',path:'',campaign:slot.campaign};
     const {x,z,yaw}=slot;
@@ -936,8 +960,8 @@ function walkBuildDocuments(){
   if(allDocuments.length>MAX_DOCUMENT_SETS)console.warn(`Chỉ trưng bày ${MAX_DOCUMENT_SETS} tập hồ sơ đầu tiên trên bàn tư liệu.`);
   const documentItems=allDocuments.slice(0,MAX_DOCUMENT_SETS);
   const displays=[
-    {items:imageItems,centerX:-3,title:'HÌNH ẢNH TƯ LIỆU',sub:`${imageItems.length} BỘ ẢNH · HAI CHIẾN THẮNG`,ink:'#4a1718',columns:1,pageW:1.85,pageD:1.39,colStep:0,rowStep:1.75},
-    {items:documentItems,centerX:3,title:'HỒ SƠ TƯ LIỆU',sub:`${documentItems.length} TẬP HỒ SƠ · HAI CHIẾN THẮNG`,ink:'#273c32',columns:2,pageW:1.12,pageD:.84,colStep:1.32,rowStep:1.55}
+    {items:imageItems,centerX:-3,title:'HÌNH ẢNH TƯ LIỆU',sub:`${imageItems.length} BỘ ẢNH · NHỮNG NGƯỜI THỰC HIỆN CẢI CÁCH`,ink:'#4a1718',columns:1,pageW:1.85,pageD:1.39,colStep:0,rowStep:1.75},
+    {items:documentItems,centerX:3,title:'HỒ SƠ TƯ LIỆU',sub:`${documentItems.length} TẬP HỒ SƠ · CẢI CÁCH THỜI LÊ SƠ`,ink:'#273c32',columns:2,pageW:1.12,pageD:.84,colStep:1.32,rowStep:1.55}
   ];
   displays.forEach(({items:group,centerX,title,sub,ink,columns:maxColumns,pageW,pageD,colStep,rowStep})=>{
     // Giữ nguyên kích thước bàn 3 × 5,9 m; 3 ảnh xếp 1 cột căn giữa, 6 hồ sơ xếp 2 cột × 3 hàng.

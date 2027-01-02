@@ -49,9 +49,17 @@ const TYPES={
 };
 const ORDER=['tranh','tailieu','tulieuanh','anh','dohoa','sahinh','phim','daocu'];
 const FX=[['curtain','Màn nhung'],['iris','Mở vòng tròn'],['fade','Mờ dần'],['wipe','Lật trang'],['random','Ngẫu nhiên']];
-const MAX_GALLERY_IMAGES=8;
+const MAX_GALLERY_IMAGES=9;
 const MAX_DOCUMENT_IMAGES=3;  // bàn trái phòng tư liệu: 3 ảnh tư liệu (tulieuanh)
 const MAX_DOCUMENT_SETS=6;    // bàn phải phòng tư liệu: 6 tư liệu chữ (tailieu)
+const VIDEO_POSITIONS=[
+  {id:'bentrai-1',wall:'xiem',label:'Bên trái · vị trí 1 (gần cửa)'},
+  {id:'bentrai-2',wall:'xiem',label:'Bên trái · vị trí 2'},
+  {id:'bentrai-3',wall:'xiem',label:'Bên trái · vị trí 3 (cuối phòng)'},
+  {id:'benphai-1',wall:'thanh',label:'Bên phải · vị trí 1 (gần cửa)'},
+  {id:'benphai-2',wall:'thanh',label:'Bên phải · vị trí 2'},
+  {id:'benphai-3',wall:'thanh',label:'Bên phải · vị trí 3 (cuối phòng)'}
+];
 // Bốn hiện vật xếp đều trong phòng; giữ khoảng cách bằng nhau và nằm trong giới hạn phòng.
 // Thứ tự: bia tiến sĩ · luật Hồng Đức · súng thần công · tiền giấy nhà Hồ.
 // Đổi vị trí/giãn cách chỉ cần sửa mảng này (giữ nguyên 4 phần tử, tăng dần).
@@ -74,14 +82,15 @@ const GALLERY_SLOTS=[
   {id:'xiem-1',wall:'xiem',label:'Tường phía Xiêm · vị trí 1',position:[-18,2.5,-5.72],yaw:0},
   {id:'xiem-2',wall:'xiem',label:'Tường phía Xiêm · vị trí 2',position:[-14,2.5,-5.72],yaw:0},
   {id:'xiem-3',wall:'xiem',label:'Tường phía Xiêm · vị trí 3',position:[-10,2.5,-5.72],yaw:0},
-  {id:'xiem-4',wall:'xiem',label:'Tường đối diện lối vào · phía Xiêm',position:[-19.65,2.5,-1.8],yaw:Math.PI/2},
+  {id:'xiem-4',wall:'xiem',label:'Tường đối diện lối vào · vị trí 1',position:[-19.65,2.5,-3.2],yaw:Math.PI/2},
+  {id:'gallery-entry-3',wall:'xiem',label:'Tường đối diện lối vào · vị trí 2',position:[-19.65,2.5,0],yaw:Math.PI/2},
   {id:'thanh-1',wall:'thanh',label:'Tường phía Thanh · vị trí 1',position:[-18,2.5,5.72],yaw:Math.PI},
   {id:'thanh-2',wall:'thanh',label:'Tường phía Thanh · vị trí 2',position:[-14,2.5,5.72],yaw:Math.PI},
   {id:'thanh-3',wall:'thanh',label:'Tường phía Thanh · vị trí 3',position:[-10,2.5,5.72],yaw:Math.PI},
-  {id:'thanh-4',wall:'thanh',label:'Tường đối diện lối vào · phía Thanh',position:[-19.65,2.5,1.8],yaw:Math.PI/2}
+  {id:'thanh-4',wall:'thanh',label:'Tường đối diện lối vào · vị trí 3',position:[-19.65,2.5,3.2],yaw:Math.PI/2}
 ];
 const isGalleryImage=item=>['tranh','anh','dohoa'].includes(item?.type);
-// Ảnh tư liệu nằm trên bàn trưng bày của phòng tư liệu, tách khỏi 8 vị trí treo tường ở phòng ảnh.
+// Ảnh tư liệu nằm trên bàn trưng bày của phòng tư liệu, tách khỏi 9 vị trí treo tường ở phòng ảnh.
 const isDocumentImage=item=>item?.type==='tulieuanh';
 function firstAvailableGallerySlot(items,preferredWall='xiem'){
   const occupied=new Set(items.filter(isGalleryImage).map(item=>item.gallerySlot).filter(Boolean));
@@ -681,7 +690,10 @@ function edResources(){
       <div class="fld"><label for="videoPath">Đường dẫn video</label><input id="videoPath" type="text" placeholder="videos/bo-sung.mp4"></div></div>
       <button class="btn primary" id="addVideoPath">＋ Thêm đường dẫn video</button>
       <div class="small">Video đã tải lên (${(S.videos||[]).length})</div>
-      ${(S.videos||[]).length?(S.videos||[]).map((v,i)=>`<details class="video-info-editor"><summary>🎬 ${esc(v.title||v.name)} <span class="small">${esc(v.path||v.name)}</span></summary><div class="row2"><div class="fld"><label>Tiêu đề</label><input data-video-index="${i}" data-video-field="title" value="${esc(v.title||'')}"></div><div class="fld"><label>Niên đại</label><input data-video-index="${i}" data-video-field="date" value="${esc(v.date||'')}"></div></div><div class="fld"><label>Mô tả</label><textarea rows="3" data-video-index="${i}" data-video-field="detail">${esc(v.detail||'')}</textarea></div><div class="fld"><label>Lời dẫn</label><textarea rows="3" data-video-index="${i}" data-video-field="script">${esc(v.script||'')}</textarea></div><div class="fld"><label>Câu hỏi</label><textarea rows="2" data-video-index="${i}" data-video-field="question">${esc(v.question||'')}</textarea></div><button class="btn danger" data-video-delete="${i}">🗑 Bỏ khỏi danh sách</button></details>`).join(''):'<p class="resource-empty">Chưa có video. Thêm đường dẫn video trong thư mục videos để đưa video lên các TV.</p>'}
+      ${(S.videos||[]).length?(S.videos||[]).map((v,i)=>{
+        const taken=new Set((S.videos||[]).filter((other,index)=>index!==i).map(other=>other.position).filter(Boolean));
+        return `<details class="video-info-editor"><summary>🎬 ${esc(v.title||v.name)} <span class="small">${esc(v.path||v.name)}</span></summary><div class="row2"><div class="fld"><label>Tiêu đề</label><input data-video-index="${i}" data-video-field="title" value="${esc(v.title||'')}"></div><div class="fld"><label>Niên đại</label><input data-video-index="${i}" data-video-field="date" value="${esc(v.date||'')}"></div></div><div class="fld"><label>Vị trí TV</label><select data-video-index="${i}" data-video-field="position"><option value="" ${v.position?'':'selected'}>Tự động theo chiến dịch và niên đại</option>${VIDEO_POSITIONS.map(position=>`<option value="${position.id}" ${v.position===position.id?'selected':''} ${taken.has(position.id)?'disabled':''}>${esc(position.label)}${taken.has(position.id)?' · đã có video':''}</option>`).join('')}</select><p class="small">Vị trí 1 bắt đầu gần cửa vào và tăng dần về cuối phòng. Có thể sửa vị trí tại đây hoặc trong museum-data.json.</p></div><div class="fld"><label>Mô tả</label><textarea rows="3" data-video-index="${i}" data-video-field="detail">${esc(v.detail||'')}</textarea></div><div class="fld"><label>Lời dẫn</label><textarea rows="3" data-video-index="${i}" data-video-field="script">${esc(v.script||'')}</textarea></div><div class="fld"><label>Câu hỏi</label><textarea rows="2" data-video-index="${i}" data-video-field="question">${esc(v.question||'')}</textarea></div><button class="btn danger" data-video-delete="${i}">🗑 Bỏ khỏi danh sách</button></details>`;
+      }).join(''):'<p class="resource-empty">Chưa có video. Thêm đường dẫn video trong thư mục videos để đưa video lên các TV.</p>'}
     </div>
   </div>`;
 }
@@ -736,6 +748,7 @@ const edBody=$('#edBody');
 edBody.addEventListener('input',e=>{
   const t=e.target,k=t.dataset.k,m=t.dataset.m,s=t.dataset.s;
   if(t.dataset.videoField){
+    if(t.dataset.videoField==='position')return;
     const video=(S.videos||[])[Number(t.dataset.videoIndex)];if(!video)return;
     video[t.dataset.videoField]=t.value;queueSave();return;
   }
@@ -773,6 +786,15 @@ edBody.addEventListener('input',e=>{
 });
 edBody.addEventListener('change',async e=>{
   const t=e.target;
+  if(t.dataset.videoField==='position'){
+    const index=Number(t.dataset.videoIndex),video=(S.videos||[])[index];
+    if(!video)return;
+    const taken=(S.videos||[]).some((other,otherIndex)=>otherIndex!==index&&other.position===t.value);
+    if(t.value&&(!VIDEO_POSITIONS.some(position=>position.id===t.value)||taken)){
+      t.value=video.position||'';toast('Vị trí TV này đã được dùng hoặc không hợp lệ.');return;
+    }
+    video.position=t.value;save();renderEd();return;
+  }
   if(t.dataset.k==='type'||t.dataset.k==='gallerySlot'||t.dataset.k==='hotspots'||t.dataset.k==='phases'||t.dataset.k==='text'){renderEd()}
   if(t.id==='imgPath'){
     const it=S.items.find(i=>i.id===ed.id);if(!it)return;
@@ -813,7 +835,9 @@ edBody.addEventListener('click',e=>{
       S.videos=S.videos||[];
       if(S.videos.some(video=>video.path===path&&video.campaign===campaign))throw new Error('Video này đã có trong chiến dịch.');
       const name=path.split('/').pop();
-      S.videos.push({id:uid(),name,path,campaign,title:name.replace(/\.[^.]+$/,''),date:'',detail:'',script:'',question:''});
+      const occupied=new Set((S.videos||[]).map(video=>video.position).filter(Boolean));
+      const position=VIDEO_POSITIONS.find(slot=>!occupied.has(slot.id));
+      S.videos.push({id:uid(),name,path,campaign,title:name.replace(/\.[^.]+$/,''),date:'',detail:'',script:'',question:'',position:position?.id||''});
       save();renderEd();toast('Đã thêm đường dẫn video.');return;
     }catch(error){toast(error.message);return}
   }
@@ -887,6 +911,6 @@ if(DATA_LOAD_ERROR)toast(`Không tải được museum-data.json: ${DATA_LOAD_ER
 else if(location.protocol==='file:'&&!STATIC_DATA)toast('Đang dùng nội dung mẫu. Mở Quản lý → Lưu và chia sẻ → Mở museum-data.json để nạp dữ liệu dự án.');
 /* ====================== THAM QUAN 3D ĐI BỘ ====================== */
 
-installWalk({S,T,TYPES,MODEL_DISPLAY_CONFIG,$,$$,esc,assetHref,thumb,toast,pickVoice,downloadSavedResource,endTour,stopNarration,ART,FILM_N,filmFrame,isGalleryImage,isDocumentImage,GALLERY_SLOTS,MAX_GALLERY_IMAGES,MAX_DOCUMENT_IMAGES,MAX_DOCUMENT_SETS,getCurrentView:()=>cur.view});
+installWalk({S,T,TYPES,MODEL_DISPLAY_CONFIG,$,$$,esc,assetHref,thumb,toast,pickVoice,downloadSavedResource,endTour,stopNarration,ART,FILM_N,filmFrame,isGalleryImage,isDocumentImage,GALLERY_SLOTS,VIDEO_POSITIONS,MAX_GALLERY_IMAGES,MAX_DOCUMENT_IMAGES,MAX_DOCUMENT_SETS,getCurrentView:()=>cur.view});
 
 })();

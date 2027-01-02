@@ -1,7 +1,7 @@
 import { createWalkWorld } from './museum-walk-world.js';
 
 export function installWalk(context) {
-  const {S, T, TYPES, MODEL_DISPLAY_CONFIG, $, $$, esc, assetHref, thumb, toast, pickVoice, downloadSavedResource, endTour, stopNarration, ART, FILM_N, filmFrame, isGalleryImage, isDocumentImage, GALLERY_SLOTS, MAX_GALLERY_IMAGES, MAX_DOCUMENT_IMAGES, MAX_DOCUMENT_SETS, getCurrentView} = context;
+  const {S, T, TYPES, MODEL_DISPLAY_CONFIG, $, $$, esc, assetHref, thumb, toast, pickVoice, downloadSavedResource, endTour, stopNarration, ART, FILM_N, filmFrame, isGalleryImage, isDocumentImage, GALLERY_SLOTS, VIDEO_POSITIONS, MAX_GALLERY_IMAGES, MAX_DOCUMENT_IMAGES, MAX_DOCUMENT_SETS, getCurrentView} = context;
   const THREE = window.THREE;
 const WALK_TYPES={
   gallery:{label:'Phòng tư liệu hình ảnh',icon:'🖼',center:[-14,0],color:0x4a1718},
@@ -250,7 +250,7 @@ function walkTextToast(msg){const p=$('#walkPrompt');if(p)p.textContent=msg;}
 function walkResize(){if(!W.renderer||!W.camera)return;const w=window.innerWidth,h=window.innerHeight;W.camera.aspect=w/h;W.camera.updateProjectionMatrix();W.renderer.setSize(w,h,false);W.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1));}
 function walkApplyLook(){if(!W.camera)return;W.camera.rotation.order='YXZ';W.camera.rotation.set(W.pitch,W.yaw,0,'YXZ');}
 
-  const world = createWalkWorld({W, THREE, WALK_TYPES, S, MODEL_DISPLAY_CONFIG, $, $$, assetHref, ART, FILM_N, filmFrame, isGalleryImage, isDocumentImage, GALLERY_SLOTS, MAX_GALLERY_IMAGES, MAX_DOCUMENT_IMAGES, MAX_DOCUMENT_SETS, toast});
+  const world = createWalkWorld({W, THREE, WALK_TYPES, S, MODEL_DISPLAY_CONFIG, $, $$, assetHref, ART, FILM_N, filmFrame, isGalleryImage, isDocumentImage, GALLERY_SLOTS, VIDEO_POSITIONS, MAX_GALLERY_IMAGES, MAX_DOCUMENT_IMAGES, MAX_DOCUMENT_SETS, toast});
 function walkLocationLabel(){
   if(!W.camera)return 'Sảnh trung tâm';const x=W.camera.position.x,z=W.camera.position.z;const r=W.rooms.find(a=>x>=a.minX&&x<=a.maxX&&z>=a.minZ&&z<=a.maxZ);return r?r.label:'Sảnh trung tâm';
 }
